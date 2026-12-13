@@ -1,0 +1,45 @@
+@model IEnumerable<Hizmet>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Hizmetler</h1>
+    <a asp-action="Create" class="btn btn-primary">Yeni Hizmet</a>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Klinik</th>
+            <th>Hizmet</th>
+            <th>Süre</th>
+            <th>Ücret</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var h in Model)
+        {
+            <tr>
+                <td>@h.Klinik?.Ad</td>
+                <td>@h.Ad</td>
+                <td>@h.SureDakika dk</td>
+                <td>@h.Ucret.ToString("N2") ₺</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                    <a asp-action="Delete" asp-route-id="@h.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

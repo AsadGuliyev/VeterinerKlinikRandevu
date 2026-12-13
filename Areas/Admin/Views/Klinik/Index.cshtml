@@ -1,0 +1,45 @@
+@model IEnumerable<Klinik>
+@{
+    ViewData["Title"] = "Klinikler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Klinikler</h1>
+    <a asp-action="Create" class="btn btn-primary">Yeni Klinik</a>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Ad</th>
+            <th>Adres</th>
+            <th>Telefon</th>
+            <th>Çalışma Saatleri</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var k in Model)
+        {
+            <tr>
+                <td>@k.Ad</td>
+                <td>@k.Adres</td>
+                <td>@k.Telefon</td>
+                <td>@k.AcilisSaati.ToString(@"hh\:mm") - @k.KapanisSaati.ToString(@"hh\:mm")</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@k.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                    <a asp-action="Delete" asp-route-id="@k.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

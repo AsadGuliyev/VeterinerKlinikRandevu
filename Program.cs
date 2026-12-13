@@ -1,8 +1,17 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinikRandevu.Data;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
+// Türkçe tarih biçimi, ondalık ayracı nokta (tarayıcı ve sunucu aynı biçimi kullansın)
+var kultur = (CultureInfo)new CultureInfo("tr-TR").Clone();
+kultur.NumberFormat.NumberDecimalSeparator = ".";
+kultur.NumberFormat.NumberGroupSeparator = ",";
+kultur.NumberFormat.CurrencyDecimalSeparator = ".";
+kultur.NumberFormat.CurrencyGroupSeparator = ",";
+CultureInfo.DefaultThreadCurrentCulture = kultur;
+CultureInfo.DefaultThreadCurrentUICulture = kultur;
 
 // Add services to the container.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
@@ -45,7 +54,10 @@ app.UseRouting();
 app.UseAuthorization();
 
 app.MapStaticAssets();
-
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
