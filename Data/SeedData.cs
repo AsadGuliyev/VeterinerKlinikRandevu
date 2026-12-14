@@ -1,3 +1,4 @@
+using VeterinerKlinikRandevu.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -57,6 +58,25 @@ public static class SeedData
         if (!await userManager.IsInRoleAsync(admin, Roller.Admin))
         {
             await userManager.AddToRoleAsync(admin, Roller.Admin);
+        }
+        // Uzmanlık alanları (ilk çalıştırmada)
+        if (!await db.UzmanlikAlanlari.AnyAsync())
+        {
+            db.UzmanlikAlanlari.AddRange(
+                new UzmanlikAlani { Ad = "Küçük Hayvan" },
+                new UzmanlikAlani { Ad = "Egzotik Hayvan" },
+                new UzmanlikAlani { Ad = "Cerrahi" },
+                new UzmanlikAlani { Ad = "Dermatoloji" });
+            await db.SaveChangesAsync();
+        }
+
+        // Rolü olmayan mevcut kullanıcılar Üye olsun
+        foreach (var kullanici in await userManager.Users.ToListAsync())
+        {
+            if ((await userManager.GetRolesAsync(kullanici)).Count == 0)
+            {
+                await userManager.AddToRoleAsync(kullanici, Roller.Uye);
+            }
         }
     }
 }

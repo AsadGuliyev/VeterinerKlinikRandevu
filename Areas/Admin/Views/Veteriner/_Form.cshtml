@@ -1,0 +1,74 @@
+@model VeterinerFormViewModel
+@{
+    var yeni = (bool)(ViewBag.YeniKayit ?? false);
+    var uzmanliklar = (List<UzmanlikAlani>)ViewBag.Uzmanliklar;
+    var hizmetler = (List<Hizmet>)ViewBag.Hizmetler;
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<input type="hidden" asp-for="Id" />
+
+<div class="mb-3">
+    <label asp-for="AdSoyad" class="form-label"></label>
+    <input asp-for="AdSoyad" class="form-control" />
+    <span asp-validation-for="AdSoyad" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Biyografi" class="form-label"></label>
+    <textarea asp-for="Biyografi" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Biyografi" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="KlinikId" class="form-label"></label>
+    <select asp-for="KlinikId" class="form-select" asp-items="(SelectList)ViewBag.Klinikler">
+        <option value="0">Seçiniz...</option>
+    </select>
+    <span asp-validation-for="KlinikId" class="text-danger"></span>
+</div>
+
+@if (yeni)
+{
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Sifre" class="form-label"></label>
+            <input asp-for="Sifre" class="form-control" />
+            <span asp-validation-for="Sifre" class="text-danger"></span>
+        </div>
+    </div>
+}
+
+<div class="mb-3">
+    <label class="form-label">Uzmanlık Alanları</label>
+    <div>
+        @foreach (var u in uzmanliklar)
+        {
+            <div class="form-check form-check-inline">
+                <input type="checkbox" class="form-check-input" id="uz@(u.Id)"
+                       name="UzmanlikIdleri" value="@u.Id" checked="@Model.UzmanlikIdleri.Contains(u.Id)" />
+                <label class="form-check-label" for="uz@(u.Id)">@u.Ad</label>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Verebildiği Hizmetler</label>
+    <div class="form-text mb-1">Sadece seçilen kliniğe ait hizmetler seçilebilir.</div>
+    @foreach (var h in hizmetler)
+    {
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="hz@(h.Id)"
+                   name="HizmetIdleri" value="@h.Id" checked="@Model.HizmetIdleri.Contains(h.Id)" />
+            <label class="form-check-label" for="hz@(h.Id)">@h.Klinik?.Ad - @h.Ad (@h.SureDakika dk)</label>
+        </div>
+    }
+    @if (!hizmetler.Any())
+    {
+        <div class="text-muted">Henüz hizmet tanımlanmamış. Önce Hizmetler bölümünden ekleyin.</div>
+    }
+</div>

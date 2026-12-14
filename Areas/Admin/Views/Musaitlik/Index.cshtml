@@ -1,0 +1,79 @@
+@model MusaitlikListViewModel
+@{
+    ViewData["Title"] = "Müsaitlik";
+    var gunAdlari = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Müsaitlik: @Model.Veteriner.AdSoyad</h1>
+    <a asp-controller="Veteriner" asp-action="Index" class="btn btn-outline-secondary">Veterinerlere Dön</a>
+</div>
+<p class="text-muted">
+    Klinik çalışma saatleri: @Model.Veteriner.Klinik?.AcilisSaati.ToString(@"hh\:mm") - @Model.Veteriner.Klinik?.KapanisSaati.ToString(@"hh\:mm").
+    Hayvan sahipleri yalnızca bu aralıklara randevu alabilir.
+</p>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Yeni.VeterinerId" />
+            <div class="row g-2 align-items-start">
+                <div class="col-md-3">
+                    <label asp-for="Yeni.Gun" class="form-label"></label>
+                    <select asp-for="Yeni.Gun" class="form-select" asp-items="Model.Gunler"></select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Yeni.BaslangicSaati" class="form-label"></label>
+                    <input asp-for="Yeni.BaslangicSaati" class="form-control" />
+                    <span asp-validation-for="Yeni.BaslangicSaati" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Yeni.BitisSaati" class="form-label"></label>
+                    <input asp-for="Yeni.BitisSaati" class="form-control" />
+                    <span asp-validation-for="Yeni.BitisSaati" class="text-danger"></span>
+                </div>
+                <div class="col-md-3 pt-4">
+                    <button type="submit" class="btn btn-primary">Ekle</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Gün</th>
+            <th>Saat Aralığı</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var m in Model.Liste)
+        {
+            <tr>
+                <td>@gunAdlari.GetDayName(m.Gun)</td>
+                <td>@m.BaslangicSaati.ToString(@"hh\:mm") - @m.BitisSaati.ToString(@"hh\:mm")</td>
+                <td class="text-end">
+                    <form asp-action="Delete" asp-route-id="@m.Id" asp-route-veterinerId="@Model.Veteriner.Id" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        @if (!Model.Liste.Any())
+        {
+            <tr><td colspan="3" class="text-muted">Henüz müsaitlik tanımlanmamış.</td></tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
