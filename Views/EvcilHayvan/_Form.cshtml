@@ -1,0 +1,54 @@
+@model HayvanFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<input type="hidden" asp-for="Id" />
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Tur" class="form-label"></label>
+        <input asp-for="Tur" class="form-control" list="turler" />
+        <datalist id="turler">
+            <option value="Kedi"></option>
+            <option value="Köpek"></option>
+            <option value="Kuş"></option>
+            <option value="Tavşan"></option>
+            <option value="Kemirgen"></option>
+            <option value="Sürüngen"></option>
+        </datalist>
+        <span asp-validation-for="Tur" class="text-danger"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="Irk" class="form-label"></label>
+    <input asp-for="Irk" class="form-control" />
+    <span asp-validation-for="Irk" class="text-danger"></span>
+</div>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="DogumTarihi" class="form-label"></label>
+        <input asp-for="DogumTarihi" class="form-control" />
+        <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Kilo" class="form-label"></label>
+        <input asp-for="Kilo" class="form-control" />
+        <span asp-validation-for="Kilo" class="text-danger"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="Foto" class="form-label"></label>
+    @if (!string.IsNullOrEmpty(Model.MevcutFotoYolu))
+    {
+        <div class="mb-2">
+            <img src="@Model.MevcutFotoYolu" alt="@Model.Ad" class="img-thumbnail" style="max-height:120px" />
+            <div class="form-text">Yeni fotoğraf seçerseniz mevcut fotoğraf değiştirilir.</div>
+        </div>
+    }
+    <input asp-for="Foto" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+    <span asp-validation-for="Foto" class="text-danger"></span>
+</div>

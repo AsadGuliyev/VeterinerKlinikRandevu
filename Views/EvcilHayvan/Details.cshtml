@@ -1,0 +1,95 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = Model.Ad;
+    var bugun = DateTime.Today;
+}
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@Model.Ad</h1>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Düzenle</a>
+        <a asp-action="Index" class="btn btn-link">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    @if (!string.IsNullOrEmpty(Model.FotoYolu))
+    {
+        <div class="col-md-3">
+            <img src="@Model.FotoYolu" alt="@Model.Ad" class="img-thumbnail" />
+        </div>
+    }
+    <div class="col">
+        <dl class="row">
+            <dt class="col-sm-3">Tür</dt>
+            <dd class="col-sm-9">@Model.Tur</dd>
+            <dt class="col-sm-3">Irk</dt>
+            <dd class="col-sm-9">@Model.Irk</dd>
+            <dt class="col-sm-3">Doğum Tarihi</dt>
+            <dd class="col-sm-9">@Model.DogumTarihi.ToString("dd.MM.yyyy")</dd>
+            <dt class="col-sm-3">Kilo</dt>
+            <dd class="col-sm-9">@Model.Kilo.ToString("0.##") kg</dd>
+            @if (User.IsInRole("Admin"))
+            {
+                <dt class="col-sm-3">Sahibi</dt>
+                <dd class="col-sm-9">@Model.Sahip?.Email</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Aşı Kayıtları</h2>
+    <a asp-controller="AsiKaydi" asp-action="Create" asp-route-hayvanId="@Model.Id" class="btn btn-sm btn-primary">Aşı Ekle</a>
+</div>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Aşı</th>
+            <th>Yapıldığı Tarih</th>
+            <th>Sonraki Doz</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var a in Model.AsiKayitlari.OrderByDescending(x => x.YapilmaTarihi))
+        {
+            <tr>
+                <td>@a.AsiAdi</td>
+                <td>@a.YapilmaTarihi.ToString("dd.MM.yyyy")</td>
+                <td>
+                    @if (a.SonrakiDozTarihi.HasValue)
+                    {
+                        @a.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")
+                        if (a.SonrakiDozTarihi.Value.Date < bugun)
+                        {
+                            <span class="badge text-bg-danger">Gecikmiş</span>
+                        }
+                        else if (a.SonrakiDozTarihi.Value.Date <= bugun.AddDays(30))
+                        {
+                            <span class="badge text-bg-warning">Yaklaşıyor</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted">-</span>
+                    }
+                </td>
+                <td class="text-end">
+                    <a asp-controller="AsiKaydi" asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                    <a asp-controller="AsiKaydi" asp-action="Delete" asp-route-id="@a.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.AsiKayitlari.Any())
+        {
+            <tr><td colspan="4" class="text-muted">Henüz aşı kaydı yok.</td></tr>
+        }
+    </tbody>
+</table>

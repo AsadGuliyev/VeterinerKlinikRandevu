@@ -1,0 +1,62 @@
+@model IEnumerable<EvcilHayvan>
+@{
+    ViewData["Title"] = "Evcil Hayvanlar";
+    var admin = User.IsInRole("Admin");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Evcil Hayvanlar</h1>
+    <a asp-action="Create" class="btn btn-primary">Yeni Evcil Hayvan</a>
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th></th>
+            <th>Adı</th>
+            <th>Tür / Irk</th>
+            <th>Doğum Tarihi</th>
+            <th>Kilo</th>
+            @if (admin)
+            {
+                <th>Sahibi</th>
+            }
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td style="width:70px">
+                    @if (!string.IsNullOrEmpty(p.FotoYolu))
+                    {
+                        <img src="@p.FotoYolu" alt="@p.Ad" class="rounded" style="height:50px;width:50px;object-fit:cover" />
+                    }
+                </td>
+                <td>@p.Ad</td>
+                <td>@p.Tur@(string.IsNullOrEmpty(p.Irk) ? "" : " / " + p.Irk)</td>
+                <td>@p.DogumTarihi.ToString("dd.MM.yyyy")</td>
+                <td>@p.Kilo.ToString("0.##") kg</td>
+                @if (admin)
+                {
+                    <td>@p.Sahip?.Email</td>
+                }
+                <td class="text-end">
+                    <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                    <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                    <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="@(admin ? 7 : 6)" class="text-muted">Henüz kayıtlı evcil hayvan yok.</td></tr>
+        }
+    </tbody>
+</table>
