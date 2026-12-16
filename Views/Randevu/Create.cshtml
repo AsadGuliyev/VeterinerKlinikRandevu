@@ -1,0 +1,106 @@
+@model RandevuOlusturViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+}
+
+<h1 class="h3 mb-3">Randevu Al</h1>
+
+@if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+{
+    <div class="alert alert-danger">@ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage</div>
+}
+@if (ViewData.ModelState[nameof(Model.SecilenSaat)]?.Errors.Count > 0)
+{
+    <div class="alert alert-danger">@ViewData.ModelState[nameof(Model.SecilenSaat)]!.Errors[0].ErrorMessage</div>
+}
+
+@if (Model.Hayvanlar == null || !Model.Hayvanlar.Any())
+{
+    <div class="alert alert-info">
+        Randevu alabilmek için önce evcil hayvanınızı kaydetmelisiniz.
+        <a asp-controller="EvcilHayvan" asp-action="Create" class="alert-link">Evcil hayvan ekle</a>
+    </div>
+}
+else
+{
+    <!-- 1. adım: hayvan, hizmet ve tarih seç -->
+    <form method="get" asp-action="Create" class="row g-2 align-items-end mb-4">
+        <div class="col-md-4">
+            <label class="form-label">Evcil Hayvan</label>
+            <select name="hayvanId" class="form-select" required>
+                <option value="">Seçiniz...</option>
+                @foreach (Microsoft.AspNetCore.Mvc.Rendering.SelectListItem o in Model.Hayvanlar!)
+                {
+                    <option value="@o.Value" selected="@(o.Value == Model.EvcilHayvanId.ToString())">@o.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Hizmet</label>
+            <select name="hizmetId" class="form-select" required>
+                <option value="">Seçiniz...</option>
+                @foreach (Microsoft.AspNetCore.Mvc.Rendering.SelectListItem o in Model.Hizmetler!)
+                {
+                    <option value="@o.Value" selected="@(o.Value == Model.HizmetId.ToString())">@o.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Tarih</label>
+            <input type="date" name="tarih" class="form-control" required
+                   min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                   value="@(Model.Tarih?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-primary">Sorgula</button>
+        </div>
+    </form>
+
+    @if (Model.UygunlukArandi)
+    {
+        <h2 class="h5">Uygun Hekim ve Saatler</h2>
+        @if (Model.MusaitVeterinerler.Count == 0)
+        {
+            <div class="alert alert-warning">
+                Seçilen gün ve hizmet için uygun hekim/saat bulunamadı.
+                Başka bir gün veya hizmet deneyin.
+            </div>
+        }
+        else
+        {
+            <form method="post" asp-action="Create">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="@nameof(Model.EvcilHayvanId)" value="@Model.EvcilHayvanId" />
+                <input type="hidden" name="@nameof(Model.HizmetId)" value="@Model.HizmetId" />
+                <input type="hidden" name="@nameof(Model.Tarih)" value="@Model.Tarih?.ToString("yyyy-MM-dd")" />
+
+                @foreach (var vet in Model.MusaitVeterinerler)
+                {
+                    <div class="card mb-3">
+                        <div class="card-header">@vet.AdSoyad — @vet.KlinikAd</div>
+                        <div class="card-body d-flex flex-wrap gap-2">
+                            @foreach (var saat in vet.Saatler)
+                            {
+                                var deger = $"{vet.VeterinerId}|{saat.ToString("yyyy-MM-ddTHH:mm")}";
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="@nameof(Model.SecilenSaat)"
+                                           id="slot-@vet.VeterinerId-@saat.Ticks" value="@deger" />
+                                    <label class="form-check-label" for="slot-@vet.VeterinerId-@saat.Ticks">
+                                        @saat.ToString("HH:mm")
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <button type="submit" class="btn btn-success">Randevuyu Oluştur (Onay Bekler)</button>
+                <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+            </form>
+        }
+    }
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

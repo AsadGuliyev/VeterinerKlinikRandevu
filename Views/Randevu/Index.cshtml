@@ -1,0 +1,75 @@
+@model IEnumerable<Randevu>
+@using VeterinerKlinikRandevu.Models
+@{
+    ViewData["Title"] = "Randevular";
+
+    string RozetSinf(RandevuDurumu d) => d switch
+    {
+        RandevuDurumu.Bekliyor => "text-bg-warning",
+        RandevuDurumu.Onaylandi => "text-bg-info",
+        RandevuDurumu.Reddedildi => "text-bg-danger",
+        RandevuDurumu.Tamamlandi => "text-bg-success",
+        RandevuDurumu.IptalEdildi => "text-bg-secondary",
+        _ => "text-bg-light"
+    };
+    string RozetAdi(RandevuDurumu d) => d switch
+    {
+        RandevuDurumu.Bekliyor => "Bekliyor",
+        RandevuDurumu.Onaylandi => "Onaylandı",
+        RandevuDurumu.Reddedildi => "Reddedildi",
+        RandevuDurumu.Tamamlandi => "Tamamlandı",
+        RandevuDurumu.IptalEdildi => "İptal Edildi",
+        _ => d.ToString()
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Randevular</h1>
+    @if (User.IsInRole("Uye") || User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary">Yeni Randevu</a>
+    }
+</div>
+
+@if (TempData["Basari"] != null)
+{
+    <div class="alert alert-success">@TempData["Basari"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Tarih / Saat</th>
+            <th>Evcil Hayvan</th>
+            <th>Hizmet</th>
+            <th>Veteriner</th>
+            <th>Ücret</th>
+            <th>Durum</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td>@r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>@r.EvcilHayvan?.Ad</td>
+                <td>@r.Hizmet?.Ad</td>
+                <td>@r.Veteriner?.AdSoyad</td>
+                <td>@r.Ucret.ToString("0.##") ₺</td>
+                <td><span class="badge @RozetSinf(r.Durum)">@RozetAdi(r.Durum)</span></td>
+                <td class="text-end">
+                    <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="7" class="text-muted">Henüz randevunuz yok.</td></tr>
+        }
+    </tbody>
+</table>

@@ -34,6 +34,9 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
 
+// İş kuralları tek yerde: MVC, REST API ve MCP bu servisi ortak kullanır
+builder.Services.AddScoped<VeterinerKlinikRandevu.Services.IRandevuServisi, VeterinerKlinikRandevu.Services.RandevuServisi>();
+
 var app = builder.Build();
 await SeedData.InitializeAsync(app.Services);
 // Configure the HTTP request pipeline.
