@@ -1,6 +1,10 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using VeterinerKlinikRandevu.Auth;
 using VeterinerKlinikRandevu.Data;
+using VeterinerKlinikRandevu.Mcp;
 using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,6 +41,36 @@ builder.Services.AddControllersWithViews();
 // İş kuralları tek yerde: MVC, REST API ve MCP bu servisi ortak kullanır
 builder.Services.AddScoped<VeterinerKlinikRandevu.Services.IRandevuServisi, VeterinerKlinikRandevu.Services.RandevuServisi>();
 
+// REST API ve MCP, tarayıcı çerezinin yanında HTTP Basic de kabul eder (curl / MCP Inspector)
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, TemelKimlikHandler>(TemelKimlikHandler.Ad, null);
+
+// /api ve /mcp yollarında Identity bizi login sayfasına YÖNLENDİRMESİN; JSON 401/403 dönsün
+builder.Services.ConfigureApplicationCookie(seçenek =>
+{
+    seçenek.Events.OnRedirectToLogin = baglam =>
+    {
+        if (ApiYoluMu(baglam.Request.Path)) baglam.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        else baglam.Response.Redirect(baglam.RedirectUri);
+        return Task.CompletedTask;
+    };
+    seçenek.Events.OnRedirectToAccessDenied = baglam =>
+    {
+        if (ApiYoluMu(baglam.Request.Path)) baglam.Response.StatusCode = StatusCodes.Status403Forbidden;
+        else baglam.Response.Redirect(baglam.RedirectUri);
+        return Task.CompletedTask;
+    };
+});
+
+static bool ApiYoluMu(Microsoft.AspNetCore.Http.PathString yol) =>
+    yol.StartsWithSegments("/api") || yol.StartsWithSegments("/mcp");
+
+// MCP sunucusu (Streamable HTTP): 3 araç, aynı DI kapsamı ve aynı iş kuralları
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly(); // McpAracları sınıfındaki [McpServerTool] işaretli 3 araç
+
 var app = builder.Build();
 await SeedData.InitializeAsync(app.Services);
 // Configure the HTTP request pipeline.
@@ -68,5 +102,9 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+// MCP uç noktası: /mcp — çerez veya HTTP Basic ile doğrulanmış kullanıcı şart
+app.MapMcp("/mcp")
+   .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = KimlikDogrulama.Semalar });
 
 app.Run();

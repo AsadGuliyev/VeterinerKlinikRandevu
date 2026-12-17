@@ -7,3 +7,252 @@ nitelikte olacaktır. Uygulama ayrıca, kendi işlevlerini bir yapay zekâ asist
 sunan bir MCP (Model Context Protocol) sunucusu içerecektir. Böylece hayvan sahibi bir yapay zekâ
 asistanına “Pamuk’un bir sonraki aşısı ne zaman?” diye sorduğunda asistan cevabı doğrudan bu
 uygulamadan alabilecektir.
+
+**Öğrenci:** Asad Guliyev — **Öğrenci No:** 231200557 — **Sakarya Üniversitesi**
+
+> Not: Giriş bilgilerinizi (ad soyad / ders adı) lütfen kontrol edip düzeltin.
+
+---
+
+## 1. Teknoloji ve Mimari
+
+| Katman | Teknoloji |
+|---|---|
+| Web arayüzü | ASP.NET Core MVC (net10.0) + Razor Views |
+| Kimlik & Roller | ASP.NET Core Identity — `Admin`, `Veteriner`, `Üye` |
+| Veri erişimi | EF Core + SQLite (`app.db`), Code First migration |
+| REST API | ASP.NET Core Web API controller'ları (`/api/...`) |
+| MCP sunucusu | `ModelContextProtocol.AspNetCore` 2.4.1 — Streamable HTTP (`/mcp`) |
+
+**Tek iş kuralı kaynağı:** Tüm kurallar (müsaitlik, 30 dk slot adımı, hizmet süresi dahil çakışma kontrolü,
+onay/red/tamamlama/iptal durum makinesi, muayene notu kuralları) `Services/RandevuServisi.cs` içindeki
+`IRandevuServisi`nde yaşar. **MVC, REST API ve MCP üçü de aynı servisi kullanır** — kural tekrarı yoktur.
+
+**Kimlik doğrulama:** Tarayıcı tarafında Identity çerezi; REST API ve MCP ayrıca **HTTP Basic** de kabul
+eder (`Auth/TemelKimlikHandler.cs`). `/api` ve `/mcp` yollarında Identity bizi login sayfasına yönlendirmez,
+JSON **401/403** döner.
+
+## 2. Veritabanı — ER Diyagramı
+
+```mermaid
+erDiagram
+    AspNetUsers ||--o{ EvcilHayvan : "sahip olur (SahipId)"
+    AspNetUsers ||--o| Veteriner : "giriş hesabı (UserId)"
+    Klinik ||--o{ Hizmet : "sunar"
+    Klinik ||--o{ Veteriner : "çalıştırır"
+    Veteriner ||--o{ Musaitlik : "gün+saat aralığı"
+    Veteriner ||--o{ Randevu : "verir"
+    Hizmet ||--o{ Randevu : "kapsar"
+    Hizmet }o--o{ Veteriner : "VeterinerHizmetler (N-N)"
+    UzmanlikAlani }o--o{ Veteriner : "VeterinerUzmanliklar (N-N)"
+    EvcilHayvan ||--o{ AsiKaydi : "aşısı"
+    EvcilHayvan ||--o{ Randevu : "sahibi"
+
+    Klinik {
+        int Id PK
+        string Ad
+        string Adres
+        string Telefon
+        TimeSpan AcilisSaati
+        TimeSpan KapanisSaati
+    }
+    Hizmet {
+        int Id PK
+        string Ad
+        int SureDakika
+        decimal Ucret
+        int KlinikId FK
+    }
+    Veteriner {
+        int Id PK
+        string AdSoyad
+        int KlinikId FK
+        string UserId FK
+    }
+    Musaitlik {
+        int Id PK
+        int VeterinerId FK
+        DayOfWeek Gun
+        TimeSpan BaslangicSaati
+        TimeSpan BitisSaati
+    }
+    EvcilHayvan {
+        int Id PK
+        string Ad
+        string Tur
+        string Irk
+        DateTime DogumTarihi
+        double Kilo
+        string SahipId FK
+    }
+    AsiKaydi {
+        int Id PK
+        string AsiAdi
+        DateTime YapilmaTarihi
+        DateTime? SonrakiDozTarihi
+        int EvcilHayvanId FK
+    }
+    Randevu {
+        int Id PK
+        int EvcilHayvanId FK
+        int HizmetId FK
+        int VeterinerId FK
+        DateTime BaslangicZamani
+        int SureDakika
+        decimal Ucret
+        RandevuDurumu Durum
+        string MuayeneNotu
+    }
+```
+
+## 3. Roller ve İş Kuralları
+
+- **Üye:** hayvan ve aşı kaydı yönetir, randevu alır, kendi randevularını görür/iptal eder.
+- **Veteriner:** kendi randevularını onaylar/reddeder, tamamlar + muayene notu yazar.
+- **Admin:** tüm CRUD + yetkililik yönetimi; her randevu üzerinde işlem yapabilir.
+
+Randevu durum makinesi: `Bekliyor → Onaylandi → Tamamlandi`; `Bekliyor → Reddedildi`;
+`Bekliyor/Onaylandi → IptalEdildi`. Yalnızca `Bekliyor/Onaylandi` randevular takvimi bloke eder.
+
+## 4. REST API (`/api`)
+
+Uçlar; `[Authorize]` (çerez **veya** HTTP Basic) ile korunur. Yazma uçları `application/json` bekler.
+
+| Method | Yol | Açıklama | Roller |
+|---|---|---|---|
+| GET | `/api/hizmetler` | Hizmet listesi (Id, ad, süre, ücret) | her rol |
+| GET | `/api/hayvanlarim` | Giriş yapan üyenin hayvanları | her rol |
+| GET | `/api/randevular` | Yetki kapsamındaki randevular (`?durum=`) | her rol |
+| GET | `/api/randevular/{id}` | Randevu detayı | ilgili taraflar |
+| POST | `/api/randevular` | Randevu oluştur (çakışma kontrollü) | her rol* |
+| POST | `/api/randevular/{id}/onayla` · `/reddet` | Onay / red | hekim, Admin |
+| POST | `/api/randevular/{id}/tamamla` | Tamamla + muayene notu | hekim, Admin |
+| POST | `/api/randevular/{id}/iptal` | İptal | sahip, Admin |
+| GET | `/api/rapor/uygun-hekimler?hizmetId=&tarih=` | **LINQ:** çakışma kontrollü boş saatler | her rol |
+| GET | `/api/rapor/asi-gecmisi/{hayvanId}` | **LINQ:** aşı geçmişi + gecikmiş doz | sahip, Admin |
+| GET | `/api/rapor/ciro?baslangic=&bitis=&klinikId=` | **LINQ GroupBy:** hizmet/hekim bazlı ciro | Admin, Veteriner |
+
+\* Yalnızca `Tamamlandi` randevular ciroya girer; `bitis` verilmezse `baslangic + 30 gün` alınır.
+
+### HTTP durum kodları
+
+| Kod | Ne zaman |
+|---|---|
+| 200 | Başarılı okuma/işlem güncellemesi |
+| 201 | Randevu oluşturuldu (`Location` başlığı + oluşturulan DTO) |
+| 400 | Doğrulama hatası, eksik sorgu parametresi, geçmiş saat, müsaitlik dışı saat |
+| 401 | Kimlik yok/yanlış (çerez yok, Basic parolası hatalı) — login'e yönlendirme yerine JSON |
+| 403 | Rol/yetki yetersiz (ör. Üye ciro raporu isteyemez, yabancı randevu onaylanamaz) |
+| 404 | Kayıt yok **veya** kullanıcının yetki kapsamında değil (bilgi sızdırılmaz) |
+| 409 | İş kuralı çakışması: hekim/hayvan saat çakışması, durum makinesine aykırı geçiş |
+
+İş kuralı hataları `Services/RandevuServisi.cs` içinde `IslemHatasi` enum'u ile türlendirilir
+(`GecerersizGirdi/Bulunamadi/Yetkisiz/DurumUygunDegil`); API bunu 400/404/403/409'a çevirir.
+
+### curl örnekleri (gerçek çıktılarıyla)
+
+```bash
+# Kimlik yok -> 401
+curl -i http://localhost:5008/api/hizmetler
+
+# Basic kimlikle hizmet listesi -> 200
+curl -u "b231200557@sakarya.edu.tr:sau" http://localhost:5008/api/hizmetler
+# [{"id":2,"ad":"Muayene","sureDakika":30,"ucret":250.0,"klinikAd":"Merkez Veteriner Kliniği"}]
+
+# LINQ raporu: 21.12.2026 için uygun hekim ve saatler
+curl -u "b231200557@sakarya.edu.tr:sau" "http://localhost:5008/api/rapor/uygun-hekimler?hizmetId=2&tarih=2026-12-21"
+# {"hizmet":"Muayene","tarih":"2026-12-21T00:00:00","musaitVeterinerler":[{"veterinerId":1,
+#   "adSoyad":"Ali","klinikAd":"Merkez Veteriner Kliniği","saatler":[... "10:00","10:30","11:00"...]}]}
+
+# Aşı geçmişi — gecikmiş doz işaretli
+curl -u "b231200557@sakarya.edu.tr:sau" http://localhost:5008/api/rapor/asi-gecmisi/3
+# {"ad":"Pamuk","yaklasanDozTarihi":"2027-05-10...","asilar":[...,
+#   {"asiAdi":"Kuduz Aşısı","sonrakiDozTarihi":"2026-11-01...","dozGecmisMi":true}]}
+
+# Ciro raporu (Admin/Veteriner; Üye 403 alır)
+curl -u "b231200557@sakarya.edu.tr:sau" "http://localhost:5008/api/rapor/ciro?baslangic=2026-12-01&bitis=2026-12-31"
+# {"tamamlananRandevu":2,"toplamCiro":500.0,"hizmetBazinda":[{"ad":"Muayene","randevuAdedi":2,...}],...}
+
+# Randevu oluştur -> 201 ; aynı saat tekrar -> 409
+curl -X POST -u "b231200557@sakarya.edu.tr:sau" -H "Content-Type: application/json" \
+  -d '{"evcilHayvanId":3,"hizmetId":2,"veterinerId":1,"baslangicZamani":"2026-12-21T11:00:00"}' \
+  http://localhost:5008/api/randevular
+```
+
+## 5. MCP Sunucusu (`/mcp`)
+
+`ModelContextProtocol.AspNetCore` ile **Streamable HTTP** transportu; uç nokta `/mcp`,
+kimlik doğrulaması REST API ile aynı (çerez / HTTP Basic — `RequireAuthorization`).
+
+Üç araç, MVC/REST ile aynı `IRandevuServisi`ni kullanır ve **çağrıyı yapan HTTP kullanıcısının
+kimliğiyle** çalışır (Üye yalnızca kendi hayvanını görür):
+
+| Araç | Görevi |
+|---|---|
+| `uygun_saatler` | Hizmet (ad/Id) + tarih için müsait hekimleri ve boş saatleri listeler |
+| `asi_takvimi` | Kullanıcının hayvanlarının aşı geçmişi, sonraki dozlar, GECİKMİŞ uyarıları |
+| `randevu_olustur` | Hayvan + hizmet + tarih + saat ile randevu oluşturur; hekim verilmezse uygun ilk hekim seçilir; çakışmada alternatif saat önerir |
+
+### MCP Inspector ile deneme
+
+1. Uygulamayı çalıştırın: `dotnet run --launch-profile http` → `http://localhost:5008`
+2. Ayrı terminalde: `npx @modelcontextprotocol/inspector`
+3. Transport: **Streamable HTTP**, Server URL: `http://localhost:5008/mcp`
+4. **Authentication → Custom Headers** bölümüne ekleyin (Base64: `e-posta:parola`):
+
+   ```
+   Authorization: Basic YjIzMTIwMDU1N0BzYWthcnlhLmVkdS50cjpzYXU=
+   ```
+   (`b231200557@sakarya.edu.tr` : `sau` hesabının Base64'ü)
+5. **Connect** → **List Tools** → araçları çağırın.
+
+Doğrulama çıktısı beklenen örnekler:
+
+- `uygun_saatler {hizmet:"muayene", tarih:"2026-12-21"}` →
+  `21.12.2026 — Muayene (30 dk, 250 ₺): • Ali (Merkez Veteriner Kliniği): 09:00, 09:30, ...`
+- `asi_takvimi {hayvanAdi:"Pamuk"}` → Kuduz aşısı satırı `→ GECİKMİŞ (46 gün)` içerir.
+- `randevu_olustur {hayvanAdi:"Pamuk", hizmet:"Muayene", tarih:"2026-12-21", saat:"09:00"}` →
+  doluysa: `09:00 için uygun hekim yok. O günün boş saatlerinden bazıları → Ali: 09:30, 10:00, ...`
+- Kimlik başlığı olmadan Connect → **401** (yetkilendirme kanıtı).
+
+### MCP Inspector ekran görüntüleri
+
+> 📸 Ekran görüntülerini `docs/ekranlar/` klasörüne kaydedip aşağıdaki yer tutucuları değiştirin.
+
+![MCP Inspector - List Tools](docs/ekranlar/mcp-1-list-tools.png)
+![MCP Inspector - uygun_saatler](docs/ekranlar/mcp-2-uygun-saatler.png)
+![MCP Inspector - asi_takvimi](docs/ekranlar/mcp-3-asi-takvimi.png)
+![MCP Inspector - randevu_olustur](docs/ekranlar/mcp-4-randevu-olustur.png)
+![MCP Inspector - kimlik olmadan 401](docs/ekranlar/mcp-5-401.png)
+
+## 6. Uygulamayı Çalıştırma
+
+```bash
+dotnet restore
+dotnet run --launch-profile http     # http://localhost:5008
+```
+
+- Veritabanı ilk açılışta otomatik migrate edilir (`app.db`, SQLite) — ek komut gerekmez.
+- Seed: roller (`Admin/Veteriner/Üye`), admin hesabı `b231200557@sakarya.edu.tr` / `sau`, uzmanlık alanları.
+- API/MCP denemesi için demo üye: `demo@uye.com` / `Demo123` (yalnızca deneme amaçlı).
+
+## 7. Geliştirme Günlüğü (10 gün / 10 commit)
+
+| Gün | Konu |
+|---|---|
+| 1 | Proje iskeleti, Identity kaydı |
+| 2 | Entity sınıfları ve ilişkiler |
+| 3 | DbContext, ilişkiler, ilk migration |
+| 4 | Roller, parola kuralları, admin seed |
+| 5 | Admin paneli; Klinik ve Hizmet CRUD |
+| 6 | Veteriner CRUD, müsaitlik yönetimi, üye rolü otomatik atama |
+| 7 | Evcil hayvan ve aşı kaydı CRUD (sahiplik kontrollü) |
+| 8 | Randevu alma, slot/çakışma hesabı, onay/red/tamamlama, muayene notu |
+| 9 | *(MVC son rötuşlar)* |
+| 10 | **REST API (DTO + durum kodları + LINQ raporları), MCP sunucusu (3 araç + yetki), README raporu** |
+
+## 8. Uygulama Ekran Görüntüleri
+
+> 📸 `docs/ekranlar/` altına kaydedin (giriş, admin paneli, randevu oluşturma, aşı takvimi…).
+
+![Giriş](docs/ekranlar/01-giris.png)

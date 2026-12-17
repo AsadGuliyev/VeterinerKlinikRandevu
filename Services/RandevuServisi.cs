@@ -4,11 +4,21 @@ using VeterinerKlinikRandevu.Models;
 
 namespace VeterinerKlinikRandevu.Services;
 
-/// <summary>İş kuralı sonucu; başarısızsa kullanıcıya gösterilecek gerekçeyle döner.</summary>
-public record IslemSonucu(bool Basarili, string? Hata = null)
+/// <summary>İş kuralı hatasının türü; REST API bunu doğru HTTP durum koduna çevirir.</summary>
+public enum IslemHatasi
 {
-    public static IslemSonucu Basari() => new(true);
-    public static IslemSonucu Hatali(string hata) => new(false, hata);
+    GecerersizGirdi = 0,  // 400
+    Bulunamadi = 1,       // 404
+    Yetkisiz = 2,         // 403
+    DurumUygunDegil = 3   // 409 (çakışma / durum makinesi)
+}
+
+/// <summary>İş kuralı sonucu; başarısızsa kullanıcıya gösterilecek gerekçeyle döner.
+/// Başarılı oluşturmalarda oluşturulan kaydın Id'si de taşınır (REST API 201 yanıtında kullanır).</summary>
+public record IslemSonucu(bool Basarili, string? Hata = null, IslemHatasi Kod = IslemHatasi.GecerersizGirdi, int? Id = null)
+{
+    public static IslemSonucu Basari(int? id = null) => new(true, Id: id);
+    public static IslemSonucu Hatali(string hata, IslemHatasi kod = IslemHatasi.GecerersizGirdi) => new(false, hata, kod);
 }
 
 /// <summary>Bir hekimin seçilen gün için boş saatleri (MVC, REST API ve MCP aynı DTO'yu kullanır).</summary>
@@ -17,7 +27,7 @@ public record MusaitVeteriner(int VeterinerId, string AdSoyad, string KlinikAd, 
 public interface IRandevuServisi
 {
     Task<List<MusaitVeteriner>> MusaitVeterinerlerAsync(int hizmetId, DateTime tarih);
-    Task<(bool Uygun, string? Sebep)> RandevuyaMusaitMiAsync(int veterinerId, int hizmetId, DateTime baslangic);
+    Task<(bool Uygun, string? Sebep, IslemHatasi Kod)> RandevuyaMusaitMiAsync(int veterinerId, int hizmetId, DateTime baslangic);
     Task<IslemSonucu> RandevuOlusturAsync(string sahipId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic);
     Task<IslemSonucu> OnaylaAsync(int randevuId, string kullaniciId, bool adminMi);
     Task<IslemSonucu> ReddetAsync(int randevuId, string kullaniciId, bool adminMi);
@@ -104,13 +114,13 @@ public class RandevuServisi : IRandevuServisi
         return sonuc;
     }
 
-    public async Task<(bool Uygun, string? Sebep)> RandevuyaMusaitMiAsync(int veterinerId, int hizmetId, DateTime baslangic)
+    public async Task<(bool Uygun, string? Sebep, IslemHatasi Kod)> RandevuyaMusaitMiAsync(int veterinerId, int hizmetId, DateTime baslangic)
     {
         var hizmet = await _db.Hizmetler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == hizmetId);
-        if (hizmet == null) return (false, "Hizmet bulunamadı.");
+        if (hizmet == null) return (false, "Hizmet bulunamadı.", IslemHatasi.Bulunamadi);
 
         if (baslangic <= DateTime.Now)
-            return (false, "Geçmiş bir saat için randevu oluşturulamaz.");
+            return (false, "Geçmiş bir saat için randevu oluşturulamaz.", IslemHatasi.GecerersizGirdi);
 
         int sure = hizmet.SureDakika;
         var bitis = baslangic.AddMinutes(sure);
@@ -124,7 +134,7 @@ public class RandevuServisi : IRandevuServisi
             .ToListAsync();
         if (!musaitlikler.Any(m => basSaati >= m.BaslangicSaati && bitSaati <= m.BitisSaati))
         {
-            return (false, $"{baslangic:dd.MM.yyyy} günü için hekimin müsaitlik saatleri bu randevuyu (hizmet süresi dahil) kapsamıyor.");
+            return (false, $"{baslangic:dd.MM.yyyy} günü için hekimin müsaitlik saatleri bu randevuyu (hizmet süresi dahil) kapsamıyor.", IslemHatasi.GecerersizGirdi);
         }
 
         // 2) Mevcut randevularla çakışma (hizmet süresi hesabın içindedir)
@@ -133,10 +143,10 @@ public class RandevuServisi : IRandevuServisi
             && r.BaslangicZamani < bitis && r.BaslangicZamani.AddMinutes(r.SureDakika) > baslangic);
         if (celisan)
         {
-            return (false, $"Bu saatte hekimin başka bir randevusu var (hizmet süresi {sure} dk olduğu için çakışma oluşuyor). Lütfen başka bir saat seçin.");
+            return (false, $"Bu saatte hekimin başka bir randevusu var (hizmet süresi {sure} dk olduğu için çakışma oluşuyor). Lütfen başka bir saat seçin.", IslemHatasi.DurumUygunDegil);
         }
 
-        return (true, null);
+        return (true, null, IslemHatasi.GecerersizGirdi);
     }
 
     // ------------------------- Oluşturma -------------------------
@@ -144,21 +154,21 @@ public class RandevuServisi : IRandevuServisi
     public async Task<IslemSonucu> RandevuOlusturAsync(string sahipId, int evcilHayvanId, int hizmetId, int veterinerId, DateTime baslangic)
     {
         var hayvan = await _db.EvcilHayvanlar.FirstOrDefaultAsync(p => p.Id == evcilHayvanId && p.SahipId == sahipId);
-        if (hayvan == null) return IslemSonucu.Hatali("Evcil hayvan bulunamadı veya size ait değil.");
+        if (hayvan == null) return IslemSonucu.Hatali("Evcil hayvan bulunamadı veya size ait değil.", IslemHatasi.Bulunamadi);
 
         var hizmet = await _db.Hizmetler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == hizmetId);
-        if (hizmet == null) return IslemSonucu.Hatali("Hizmet bulunamadı.");
+        if (hizmet == null) return IslemSonucu.Hatali("Hizmet bulunamadı.", IslemHatasi.Bulunamadi);
 
         var veteriner = await _db.Veterinerler.AsNoTracking()
             .Include(v => v.VeterinerHizmetler)
             .FirstOrDefaultAsync(v => v.Id == veterinerId);
-        if (veteriner == null) return IslemSonucu.Hatali("Veteriner bulunamadı.");
+        if (veteriner == null) return IslemSonucu.Hatali("Veteriner bulunamadı.", IslemHatasi.Bulunamadi);
 
         if (!veteriner.VeterinerHizmetler.Any(vh => vh.HizmetId == hizmetId))
             return IslemSonucu.Hatali($"{veteriner.AdSoyad} bu hizmeti vermiyor.");
 
-        var (uygun, sebep) = await RandevuyaMusaitMiAsync(veterinerId, hizmetId, baslangic);
-        if (!uygun) return IslemSonucu.Hatali(sebep!);
+        var (uygun, sebep, kod) = await RandevuyaMusaitMiAsync(veterinerId, hizmetId, baslangic);
+        if (!uygun) return IslemSonucu.Hatali(sebep!, kod);
 
         // Aynı hayvanın bu saatlerde başka randevusu olmasın
         var bitis = baslangic.AddMinutes(hizmet.SureDakika);
@@ -166,7 +176,7 @@ public class RandevuServisi : IRandevuServisi
             && BlokeEdenDurumlar.Contains(r.Durum)
             && r.BaslangicZamani < bitis && r.BaslangicZamani.AddMinutes(r.SureDakika) > baslangic);
         if (hayvanCelismesi)
-            return IslemSonucu.Hatali($"{hayvan.Ad} adlı hayvanın bu saatlerde başka bir randevusu zaten var.");
+            return IslemSonucu.Hatali($"{hayvan.Ad} adlı hayvanın bu saatlerde başka bir randevusu zaten var.", IslemHatasi.DurumUygunDegil);
 
         var randevu = new Randevu
         {
@@ -182,7 +192,7 @@ public class RandevuServisi : IRandevuServisi
 
         _db.Randevular.Add(randevu);
         await _db.SaveChangesAsync();
-        return IslemSonucu.Basari();
+        return IslemSonucu.Basari(randevu.Id);
     }
 
     // ------------------------- Onay / Red / Tamamlama / İptal -------------------------
@@ -193,7 +203,7 @@ public class RandevuServisi : IRandevuServisi
         if (yetkiHatasi != null) return yetkiHatasi;
 
         if (randevu!.Durum != RandevuDurumu.Bekliyor)
-            return IslemSonucu.Hatali("Yalnızca \"Bekliyor\" durumundaki randevular onaylanabilir.");
+            return IslemSonucu.Hatali("Yalnızca \"Bekliyor\" durumundaki randevular onaylanabilir.", IslemHatasi.DurumUygunDegil);
 
         randevu.Durum = RandevuDurumu.Onaylandi;
         await _db.SaveChangesAsync();
@@ -206,7 +216,7 @@ public class RandevuServisi : IRandevuServisi
         if (yetkiHatasi != null) return yetkiHatasi;
 
         if (randevu!.Durum != RandevuDurumu.Bekliyor)
-            return IslemSonucu.Hatali("Yalnızca \"Bekliyor\" durumundaki randevular reddedilebilir.");
+            return IslemSonucu.Hatali("Yalnızca \"Bekliyor\" durumundaki randevular reddedilebilir.", IslemHatasi.DurumUygunDegil);
 
         randevu.Durum = RandevuDurumu.Reddedildi;
         await _db.SaveChangesAsync();
@@ -219,7 +229,7 @@ public class RandevuServisi : IRandevuServisi
         if (yetkiHatasi != null) return yetkiHatasi;
 
         if (randevu!.Durum != RandevuDurumu.Onaylandi)
-            return IslemSonucu.Hatali("Yalnızca onaylanmış randevular tamamlanmış olarak işaretlenebilir.");
+            return IslemSonucu.Hatali("Yalnızca onaylanmış randevular tamamlanmış olarak işaretlenebilir.", IslemHatasi.DurumUygunDegil);
 
         var notHatasi = MuayeneNotuKontrol(muayeneNotu);
         if (notHatasi != null) return notHatasi;
@@ -236,7 +246,7 @@ public class RandevuServisi : IRandevuServisi
         if (yetkiHatasi != null) return yetkiHatasi;
 
         if (randevu!.Durum != RandevuDurumu.Tamamlandi)
-            return IslemSonucu.Hatali("Muayene notu yalnızca tamamlanmış randevulara yazılabilir.");
+            return IslemSonucu.Hatali("Muayene notu yalnızca tamamlanmış randevulara yazılabilir.", IslemHatasi.DurumUygunDegil);
 
         var notHatasi = MuayeneNotuKontrol(muayeneNotu);
         if (notHatasi != null) return notHatasi;
@@ -251,14 +261,14 @@ public class RandevuServisi : IRandevuServisi
         var randevu = await _db.Randevular
             .Include(r => r.EvcilHayvan)
             .FirstOrDefaultAsync(r => r.Id == randevuId);
-        if (randevu == null) return IslemSonucu.Hatali("Randevu bulunamadı.");
+        if (randevu == null) return IslemSonucu.Hatali("Randevu bulunamadı.", IslemHatasi.Bulunamadi);
 
         // Hayvanın sahibi ya da Admin iptal edebilir
         if (!adminMi && randevu.EvcilHayvan!.SahipId != kullaniciId)
-            return IslemSonucu.Hatali("Bu randevuyu iptal etme yetkiniz yok.");
+            return IslemSonucu.Hatali("Bu randevuyu iptal etme yetkiniz yok.", IslemHatasi.Yetkisiz);
 
         if (randevu.Durum != RandevuDurumu.Bekliyor && randevu.Durum != RandevuDurumu.Onaylandi)
-            return IslemSonucu.Hatali("Bu durumdaki bir randevu iptal edilemez.");
+            return IslemSonucu.Hatali("Bu durumdaki bir randevu iptal edilemez.", IslemHatasi.DurumUygunDegil);
 
         randevu.Durum = RandevuDurumu.IptalEdildi;
         await _db.SaveChangesAsync();
@@ -273,10 +283,10 @@ public class RandevuServisi : IRandevuServisi
         var randevu = await _db.Randevular
             .Include(r => r.Veteriner)
             .FirstOrDefaultAsync(r => r.Id == randevuId);
-        if (randevu == null) return (null, IslemSonucu.Hatali("Randevu bulunamadı."));
+        if (randevu == null) return (null, IslemSonucu.Hatali("Randevu bulunamadı.", IslemHatasi.Bulunamadi));
 
         if (!adminMi && randevu.Veteriner?.UserId != kullaniciId)
-            return (null, IslemSonucu.Hatali("Bu randevu üzerinde işlem yapma yetkiniz yok."));
+            return (null, IslemSonucu.Hatali("Bu randevu üzerinde işlem yapma yetkiniz yok.", IslemHatasi.Yetkisiz));
 
         return (randevu, null);
     }
