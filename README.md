@@ -8,9 +8,9 @@ sunan bir MCP (Model Context Protocol) sunucusu içerecektir. Böylece hayvan sa
 asistanına “Pamuk’un bir sonraki aşısı ne zaman?” diye sorduğunda asistan cevabı doğrudan bu
 uygulamadan alabilecektir.
 
-**Öğrenci:** Asad Guliyev — **Öğrenci No:** 231200557 — **Sakarya Üniversitesi**
+**Öğrenci:** Asad Guliyev — **Öğrenci No:** B231200557 — **Ders:** Web Programlama (Sakarya Üniversitesi, 2026-2027 Güz)
 
-> Not: Giriş bilgilerinizi (ad soyad / ders adı) lütfen kontrol edip düzeltin.
+**GitHub:** https://github.com/AsadGuliyev/VeterinerKlinikRandevu
 
 ---
 
@@ -217,12 +217,26 @@ Doğrulama çıktısı beklenen örnekler:
 
 ### MCP Inspector ekran görüntüleri
 
-> 📸 Ekran görüntülerini `docs/ekranlar/` klasörüne kaydedip aşağıdaki yer tutucuları değiştirin.
+**1 — Bağlantı ve araç listesi:** `demo@uye.com` Basic kimliğiyle Connect → sunucu 3 aracı bildiriyor.
 
 ![MCP Inspector - List Tools](docs/ekranlar/mcp-1-list-tools.png)
+
+**2 — `uygun_saatler {"hizmet":"muayene","tarih":"2026-12-21"}`:** gerçek çıktı (09:00 dolu olduğu için listelenmiyor).
+
 ![MCP Inspector - uygun_saatler](docs/ekranlar/mcp-2-uygun-saatler.png)
+
+**3 — `asi_takvimi {"hayvanAdi":"Pamuk"}`:** gecikmiş Kuduz aşısı doz uyarısıyla birlikte.
+
 ![MCP Inspector - asi_takvimi](docs/ekranlar/mcp-3-asi-takvimi.png)
+
+**4 — `randevu_olustur {"hayvanAdi":"Pamuk","hizmet":"Muayene","tarih":"2026-12-21","saat":"09:00"}`:**
+dolu saat reddedildi, MVC ile birebir aynı çakışma kuralı işledi ve boş saatler önerildi.
+
 ![MCP Inspector - randevu_olustur](docs/ekranlar/mcp-4-randevu-olustur.png)
+
+**5 — Kimlik başlığı olmadan bağlantı:** `Authorization` başlığı olmayan istemcide sunucu
+`POST /mcp` için **401 UNAUTHORIZED** döner (Network sekmesinde görünür); yetkisiz araç çağrısı yapılamaz.
+
 ![MCP Inspector - kimlik olmadan 401](docs/ekranlar/mcp-5-401.png)
 
 ## 6. Uygulamayı Çalıştırma
@@ -253,6 +267,23 @@ dotnet run --launch-profile http     # http://localhost:5008
 
 ## 8. Uygulama Ekran Görüntüleri
 
-> 📸 `docs/ekranlar/` altına kaydedin (giriş, admin paneli, randevu oluşturma, aşı takvimi…).
+### Ana sayfa ve kimlik doğrulama
 
+![Ana sayfa](docs/ekranlar/00-anasayfa.png)
 ![Giriş](docs/ekranlar/01-giris.png)
+![Üye kaydı](docs/ekranlar/02-kayit.png)
+
+### Admin paneli (yetkili)
+
+![Admin panel](docs/ekranlar/03-admin-panel.png)
+![Klinikler](docs/ekranlar/04-admin-klinikler.png)
+![Hizmetler](docs/ekranlar/05-admin-hizmetler.png)
+![Veterinerler](docs/ekranlar/06-admin-veterinerler.png)
+![Müsaitlik yönetimi](docs/ekranlar/07-admin-musaitlik.png)
+
+### Üye akışı (hayvan → aşı takvimi → randevu)
+
+![Evcil hayvanlarım](docs/ekranlar/08-evcil-hayvanlarim.png)
+![Aşı takvimi — gecikmiş doz uyarısıyla](docs/ekranlar/09-asi-takvimi.png)
+![Randevu oluşturma — uygun hekim ve saatler](docs/ekranlar/10-randevu-olustur.png)
+![Randevularım — "Bekliyor" durumundaki randevu](docs/ekranlar/11-randevularim.png)
