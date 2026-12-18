@@ -1,8 +1,266 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Ana Sayfa";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!-- Hero -->
+<section class="hero-vet text-white rounded-4 p-5 p-lg-6 mb-5 shadow">
+    <div class="row align-items-center">
+        <div class="col-lg-7">
+            <span class="badge rounded-pill text-bg-light text-success-emphasis mb-3 px-3 py-2">
+                <i class="bi bi-stars me-1"></i> Sakarya'nın online veteriner kliniği
+            </span>
+            <h1 class="display-4 fw-bold mb-3">Evcil Dostlarınız İçin Güvenilir Sağlık Hizmeti</h1>
+            <p class="lead mb-4 opacity-75">
+                Muayeneden aşı takibine, cerrahiden laboratuvara kadar tüm veterinerlik hizmetlerini tek çatı altında
+                sunuyoruz. Online randevu sistemiyle sıra beklemeden, size en uygun saatte hekiminizle buluşun.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-success btn-lg px-4 fw-semibold" asp-controller="Randevu" asp-action="Index">
+                    <i class="bi bi-calendar2-check me-2"></i>Hemen Randevu Al
+                </a>
+                <a class="btn btn-outline-light btn-lg px-4" href="#hizmetler">
+                    <i class="bi bi-grid-3x3-gap me-2"></i>Hizmetlerimiz
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-5 text-center d-none d-lg-block">
+            <i class="bi bi-heart-pulse-fill hero-icon"></i>
+        </div>
+    </div>
+</section>
+
+<!-- Güven şeridi -->
+<section class="row g-3 text-center mb-5">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card h-100">
+            <i class="bi bi-emoji-heart-eyes text-success"></i>
+            <div class="fs-3 fw-bold">5.000+</div>
+            <div class="text-muted small">Mutlu Pati</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card h-100">
+            <i class="bi bi-award text-success"></i>
+            <div class="fs-3 fw-bold">10+</div>
+            <div class="text-muted small">Yıllık Tecrübe</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card h-100">
+            <i class="bi bi-lightning-charge text-success"></i>
+            <div class="fs-3 fw-bold">7/24</div>
+            <div class="text-muted small">Acil Destek</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card h-100">
+            <i class="bi bi-phone text-success"></i>
+            <div class="fs-3 fw-bold">%100</div>
+            <div class="text-muted small">Online Randevu Takibi</div>
+        </div>
+    </div>
+</section>
+
+<!-- Hizmetler -->
+<section id="hizmetler" class="mb-5">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">Hizmetlerimiz</h2>
+        <p class="text-muted">Evcil hayvanınızın ihtiyacı olan her şey, uzman hekim kadromuzla yanınızda.</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+            <div class="card service-card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="icon-bubble mb-3"><i class="bi bi-stethoscope"></i></div>
+                    <h5 class="card-title fw-bold">Genel Muayene &amp; Teşhis</h5>
+                    <p class="card-text text-muted small mb-0">
+                        Rutin kontrol ve hastalık şüphesinde kapsamlı fiziksel muayene yapıyoruz.
+                        Erken teşhis için kan tahlili ve klinik bulguları dijital hasta kartında birleştiriyor,
+                        size yazılı tedavi planı sunuyoruz.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card service-card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="icon-bubble mb-3"><i class="bi bi-syringe"></i></div>
+                    <h5 class="card-title fw-bold">Aşı &amp; Parazit Takibi</h5>
+                    <p class="card-text text-muted small mb-0">
+                        Kuduz, karma ve tüm zorunlu aşılar için dijital aşı takvimi tutuyoruz.
+                        Doz zamanı yaklaşınca ve geciktiğinde sistem sizi otomatik uyarır;
+                        iç-dış parazit uygulamalarıyla korumayı tamamlıyoruz.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card service-card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="icon-bubble mb-3"><i class="bi bi-scissors"></i></div>
+                    <h5 class="card-title fw-bold">Cerrahi &amp; Ortopedi</h5>
+                    <p class="card-text text-muted small mb-0">
+                        Kısırlaştırma, tümör alma ve yumuşak doku operasyonlarını steril ameliyathanemizde
+                        gerçekleştiriyoruz. Kırık ve eklem problemlerinde ortopedik müdahale ile
+                        ameliyat sonrası rehabilitasyon takibini birlikte yürütüyoruz.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card service-card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="icon-bubble mb-3"><i class="bi bi-microscope"></i></div>
+                    <h5 class="card-title fw-bold">Laboratuvar &amp; Röntgen</h5>
+                    <p class="card-text text-muted small mb-0">
+                        Hemogram, biyokimya ve idrar testleri kliniğimizdeki laboratuvarda aynı gün sonuçlanır.
+                        Dijital röntgen ve ultrason görüntüleme ile teşhisi bekletmeden
+                        hekiminizle birlikte değerlendiriyoruz.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card service-card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="icon-bubble mb-3"><i class="bi bi-emoji-smile"></i></div>
+                    <h5 class="card-title fw-bold">Ağız &amp; Diş Sağlığı</h5>
+                    <p class="card-text text-muted small mb-0">
+                        Diş taşı temizliği (detertraj), çekim ve ağız içi lezyon tedavileriyle
+                        dostunuzun yemek yeme konforunu koruyoruz. Ağız kokusu ve çiğneme
+                        güçlüğü şikâyetlerinde erken muayene öneriyoruz.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card service-card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="icon-bubble mb-3"><i class="bi bi-droplet"></i></div>
+                    <h5 class="card-title fw-bold">Kedi &amp; Köpek Kuaför / Bakım</h5>
+                    <p class="card-text text-muted small mb-0">
+                        Irka uygun yıkama, tıraş, tırnak ve kulak bakımı hizmetlerini
+                        hayvan dostu, stres azaltıcı protokol ile sunuyoruz.
+                        Tüy sağlığı için beslenme danışmanlığını da bakım paketine dahil ediyoruz.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Nasıl çalışır -->
+<section class="bg-light rounded-4 p-4 p-lg-5 mb-5">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">Nasıl Çalışır?</h2>
+        <p class="text-muted">Üç adımda randevunuz hazır.</p>
+    </div>
+    <div class="row g-4 text-center">
+        <div class="col-md-4">
+            <div class="step-circle mx-auto">1</div>
+            <h5 class="fw-bold mt-3">Kayıt Olun / Giriş Yapın</h5>
+            <p class="text-muted small mb-0">E-posta adresinizle dakikalar içinde hesap oluşturun veya mevcut hesabınıza giriş yapın.</p>
+        </div>
+        <div class="col-md-4">
+            <div class="step-circle mx-auto">2</div>
+            <h5 class="fw-bold mt-3">Evcil Hayvanınızı ve Uygun Saati Seçin</h5>
+            <p class="text-muted small mb-0">Dostunuzu kaydedin; hizmet ve tarih seçerek boş hekim-saat slotlarını anında görün.</p>
+        </div>
+        <div class="col-md-4">
+            <div class="step-circle mx-auto">3</div>
+            <h5 class="fw-bold mt-3">Randevunuzu Kolayca Yönetin</h5>
+            <p class="text-muted small mb-0">Onay durumunu takip edin, muayene notlarına ulaşın, aşı takviminizi tek ekrandan izleyin.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Çalışma saatleri + SSS -->
+<section class="row g-4 mb-5">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="fw-bold"><i class="bi bi-clock-history text-success me-2"></i>Çalışma Saatlerimiz</h5>
+                <ul class="list-group list-group-flush small mt-3">
+                    <li class="list-group-item d-flex justify-content-between px-0"><span>Pazartesi – Cuma</span><span class="fw-semibold">09:00 – 19:00</span></li>
+                    <li class="list-group-item d-flex justify-content-between px-0"><span>Cumartesi</span><span class="fw-semibold">09:00 – 15:00</span></li>
+                    <li class="list-group-item d-flex justify-content-between px-0"><span>Pazar</span><span class="fw-semibold text-muted">Sadece acil</span></li>
+                    <li class="list-group-item d-flex justify-content-between px-0 border-0"><span>Acil çağrı</span><span class="badge text-bg-success rounded-pill">7/24</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <h5 class="fw-bold mb-3"><i class="bi bi-question-circle text-success me-2"></i>Sıkça Sorulan Sorular</h5>
+        <div class="accordion" id="sssAccordion">
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#sss1">Randevuyu nasıl iptal edebilir veya erteleyebilirim?</button>
+                </h2>
+                <div id="sss1" class="accordion-collapse collapse show" data-bs-parent="#sssAccordion">
+                    <div class="accordion-body small text-muted">
+                        "Randevularım" sayfasından randevunuzu görüntüleyip iptal edebilir, yeni bir tarih ve saat seçerek
+                        yeniden randevu oluşturabilirsiniz. Onay bekleyen randevularda işlem anında, onaylananlarda hekim
+                        bilgilendirilerek tamamlanır.
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sss2">İlk muayeneye gelirken ne getirmeliyim?</button>
+                </h2>
+                <div id="sss2" class="accordion-collapse collapse" data-bs-parent="#sssAccordion">
+                    <div class="accordion-body small text-muted">
+                        Evcil hayvanınızın kimlik/kayıt bilgileri, varsa eski aşı karnesi ve devam eden ilaç tedavileri için
+                        kutularını yanınıza almanız yeterlidir. Kedi ve küçük ırklar için taşıma çantası, köpekler için tasma
+                        zorunludur.
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sss3">Aşı takibini sistem nasıl hatırlatıyor?</button>
+                </h2>
+                <div id="sss3" class="accordion-collapse collapse" data-bs-parent="#sssAccordion">
+                    <div class="accordion-body small text-muted">
+                        Her aşı kaydı için sonraki doz tarihi sisteme işlenir. Aşı takvimi sayfanızda yaklaşan dozlar ve
+                        gecikmiş dozlar ("Gecikmiş" rozetiyle) otomatik işaretlenir; yapay zekâ asistanı üzerinden de
+                        "Pamuk'un sonraki aşısı ne zaman?" diye sorabilirsiniz.
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sss4">Acil durumlarda gece kliniğe gelebilir miyim?</button>
+                </h2>
+                <div id="sss4" class="accordion-collapse collapse" data-bs-parent="#sssAccordion">
+                    <div class="accordion-body small text-muted">
+                        Evet. Mesai dışı saatlerde acil hattımızı (0264 123 45 67) arayın; durum değerlendirilerek sizi
+                        nöbetçi hekimimize yönlendiririz. Zehirlenme, kanama ve kırık gibi hayati vakalarda beklemeden
+                        kliniğimize gelebilirsiniz.
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sss5">Muayene ücretleri ve ödeme seçenekleri neler?</button>
+                </h2>
+                <div id="sss5" class="accordion-collapse collapse" data-bs-parent="#sssAccordion">
+                    <div class="accordion-body small text-muted">
+                        Hizmet ve fiyat listesini randevu oluşturma sırasında hizmet detayında görebilirsiniz.
+                        Ödemeleri nakit veya kredi/banka kartıyla tek çekim ya da taksit seçenekleriyle yapabilirsiniz;
+                        işlem sonrası e-arşiv faturanız e-posta adresinize gönderilir.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Alt CTA -->
+<section class="cta-vet text-white rounded-4 p-5 text-center mb-4 shadow">
+    <h2 class="fw-bold mb-2"><i class="bi bi-heart-fill text-warning me-2"></i>Dostunuzun sağlığını ertelemeyin</h2>
+    <p class="opacity-75 mb-4">Bugün yerinizi ayırtın; uzman hekimimiz sizi ve patili dostunuzu bekliyor.</p>
+    <a class="btn btn-warning btn-lg px-5 fw-bold text-dark" asp-controller="Randevu" asp-action="Index">
+        <i class="bi bi-calendar2-plus me-2"></i>Randevu Oluştur
+    </a>
+</section>

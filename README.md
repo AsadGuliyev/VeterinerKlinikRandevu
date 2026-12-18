@@ -8,7 +8,7 @@ sunan bir MCP (Model Context Protocol) sunucusu içerecektir. Böylece hayvan sa
 asistanına “Pamuk’un bir sonraki aşısı ne zaman?” diye sorduğunda asistan cevabı doğrudan bu
 uygulamadan alabilecektir.
 
-**Öğrenci:** Asad Guliyev — **Öğrenci No:** B231200557 — **Ders:** Web Programlama (Sakarya Üniversitesi, 2026-2027 Güz)
+**Öğrenci:** Asad Guliyev — **Öğrenci No:** B231200557 — **Ders:** Web Programlama, A Grubu (Sakarya Üniversitesi, 2026-2027 Güz)
 
 **GitHub:** https://github.com/AsadGuliyev/VeterinerKlinikRandevu
 
@@ -33,6 +33,16 @@ eder (`Auth/TemelKimlikHandler.cs`). `/api` ve `/mcp` yollarında Identity bizi 
 JSON **401/403** döner.
 
 ## 2. Veritabanı — ER Diyagramı
+
+Modelin merkezinde ASP.NET Core Identity'in `AspNetUsers` tablosu yer alır: bir kullanıcı **birden çok
+EvcilHayvan**'a sahip olabilir (1:N, `SahipId`), veteriner hekimler ise kendi kullanıcı hesaplarıyla
+1:1 eşleşen bir `Veteriner` kaydı taşır. Her **Veteriner** bir **Klinik**'te görev yapar (N:1) ve
+çok-çok ilişkiyle verebildiği **Hizmet**'leri (VeterinerHizmetler) tanımlar; çalışma saatleri
+`Musaitlik` kayıtlarıyla gün-saat aralığı olarak tutulur. Her **EvcilHayvan**'ın çok sayıda
+**AsiKaydi** (sonraki doz tarihiyle birlikte) ve **Randevu** kaydı bulunur; randevu, hekim + hizmet +
+tarih/saat bilgilerini ve `RandevuDurumu` durum makinesini (Bekliyor → Onaylandı/Reddedildi →
+Tamamlandı / İptal) tek satırda saklar. Böylece müsaitlik, çakışma ve aşı takibi kuralları ilişkisel
+bütünlük içinde tek kaynaklı çalışır.
 
 ```mermaid
 erDiagram
@@ -250,7 +260,7 @@ dotnet run --launch-profile http     # http://localhost:5008
 - Seed: roller (`Admin/Veteriner/Üye`), admin hesabı `b231200557@sakarya.edu.tr` / `sau`, uzmanlık alanları.
 - API/MCP denemesi için demo üye: `demo@uye.com` / `Demo123` (yalnızca deneme amaçlı).
 
-## 7. Geliştirme Günlüğü (10 gün / 10 commit)
+## 7. Geliştirme Günlüğü (11 farklı gün — GitHub Insights → Commits)
 
 | Gün | Konu |
 |---|---|
@@ -264,6 +274,7 @@ dotnet run --launch-profile http     # http://localhost:5008
 | 8 | Randevu alma, slot/çakışma hesabı, onay/red/tamamlama, muayene notu |
 | 9 | *(MVC son rötuşlar)* |
 | 10 | **REST API (DTO + durum kodları + LINQ raporları), MCP sunucusu (3 araç + yetki), README raporu** |
+| 11 | **Ekran görüntülerinin eklenmesi, arayüz yenileme (Bootstrap 5 tema: navbar/hero/footer), Türkçe giriş sayfası, KVKK gizlilik sayfası** |
 
 ## 8. Uygulama Ekran Görüntüleri
 
