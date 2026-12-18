@@ -18,8 +18,8 @@ uygulamadan alabilecektir.
 
 | Katman | Teknoloji |
 |---|---|
-| Web arayüzü | ASP.NET Core MVC (net10.0) + Razor Views |
-| Kimlik & Roller | ASP.NET Core Identity — `Admin`, `Veteriner`, `Üye` |
+| Web arayüzü | ASP.NET Core MVC (net10.0) + Razor Views + Bootstrap 5 & Bootstrap Icons (özel zümrüt tema, `wwwroot/css/site.css`) |
+| Kimlik & Roller | ASP.NET Core Identity — `Admin`, `Veteriner`, `Üye`; Türkçe yerelleştirilmiş giriş sayfası |
 | Veri erişimi | EF Core + SQLite (`app.db`), Code First migration |
 | REST API | ASP.NET Core Web API controller'ları (`/api/...`) |
 | MCP sunucusu | `ModelContextProtocol.AspNetCore` 2.4.1 — Streamable HTTP (`/mcp`) |
@@ -260,28 +260,50 @@ dotnet run --launch-profile http     # http://localhost:5008
 - Seed: roller (`Admin/Veteriner/Üye`), admin hesabı `b231200557@sakarya.edu.tr` / `sau`, uzmanlık alanları.
 - API/MCP denemesi için demo üye: `demo@uye.com` / `Demo123` (yalnızca deneme amaçlı).
 
-## 7. Geliştirme Günlüğü (11 farklı gün — GitHub Insights → Commits)
+## 7. Web Arayüzü (Yenilenen Tema)
 
-| Gün | Konu |
+Arayüz, düz Identity iskeletinden tam bir veteriner kliniği sitesine dönüştürüldü:
+
+- **Tema:** Bootstrap 5 üzerine `wwwroot/css/site.css` içinde özel CSS değişkenleri
+  (`--vet-green`, `--vet-green-2`, `--vet-emerald`) ve Bootstrap Icons ikon seti.
+  Tam yükseklikli düzen: koyu zümrüt gradyan **navbar** (rol bazlı linkler: Randevular,
+  Evcil Hayvanlar, Admin Paneli, Gizlilik) → içerik → üç kolonlu **footer**
+  (kliniğin tanıtımı + sosyal medya ikonları, hızlı linkler, adres/telefon/e-posta/çalışma saatleri).
+- **Ana sayfa (pazarlama açılışı):** hero ("Hemen Randevu Al" CTA + kalp-atışı ikonu) →
+  güven şeridi (5.000+ Mutlu Pati, 10+ yıl, 7/24 acil, %100 online takip) →
+  6 hizmet kartı (muayene, aşı, cerrahi, laboratuvar, diş, kuaför) →
+  "Nasıl Çalışır?" 3 adım → çalışma saatleri + SSS akordeonu (Bootstrap collapse) → alt CTA bandı.
+- **Türkçe giriş:** Identity'nin İngilizci varsayılan sayfası `Areas/Identity/Pages/Account/Login.cshtml`
+  ile override edildi — "Giriş Yap", "Beni hatırla", "Hesabınız yok mu? Kayıt Olun";
+  `returnUrl` ve doğrulama mesajları korunur.
+- **KVKK Gizlilik sayfası:** `Home/Privacy`, 6698 sayılı KVKK kapsamında aydınlatma metni
+  (toplanan veriler, kullanım amacı, bilgi güvenliği, KVKK başvuru adresi) —
+  navbar ve footer'dan erişilir; projenin ders projesi olduğu açıkça not düşüldü.
+
+## 8. Geliştirme Günlüğü (11 farklı gün — GitHub Insights → Commits)
+
+| Tarih | Günün commit'i |
 |---|---|
-| 1 | Proje iskeleti, Identity kaydı |
-| 2 | Entity sınıfları ve ilişkiler |
-| 3 | DbContext, ilişkiler, ilk migration |
-| 4 | Roller, parola kuralları, admin seed |
-| 5 | Admin paneli; Klinik ve Hizmet CRUD |
-| 6 | Veteriner CRUD, müsaitlik yönetimi, üye rolü otomatik atama |
-| 7 | Evcil hayvan ve aşı kaydı CRUD (sahiplik kontrollü) |
-| 8 | Randevu alma, slot/çakışma hesabı, onay/red/tamamlama, muayene notu |
-| 9 | *(MVC son rötuşlar)* |
-| 10 | **REST API (DTO + durum kodları + LINQ raporları), MCP sunucusu (3 araç + yetki), README raporu** |
-| 11 | **Ekran görüntülerinin eklenmesi, arayüz yenileme (Bootstrap 5 tema: navbar/hero/footer), Türkçe giriş sayfası, KVKK gizlilik sayfası** |
+| 8 Ara | Repo başlatıldı, proje tanıtım README'si |
+| 9 Ara | ASP.NET Core MVC projesi + Identity iskeleti |
+| 10 Ara | Entity sınıfları (Klinik, Hizmet, Veteriner, EvcilHayvan, AsiKaydi, Randevu) |
+| 11 Ara | DbContext, ilişkiler, ilk migration |
+| 12 Ara | Roller, parola kuralları, admin seed |
+| 13 Ara | Admin paneli; Klinik ve Hizmet CRUD |
+| 14 Ara | Veteriner CRUD, müsaitlik yönetimi, üye rolü otomatik atama |
+| 15 Ara | Evcil hayvan ve aşı kaydı CRUD (sahiplik kontrollü) |
+| 16 Ara | Randevu alma, slot/çakışma hesabı, onay/red/tamamlama, muayene notu |
+| 17 Ara | **REST API (DTO + durum kodları + LINQ raporları), MCP sunucusu (3 araç + yetki), README raporu** |
+| 18 Ara | **Arayüz yenileme (zümrüt tema: navbar/hero/hizmetler/SSS/footer), Türkçe giriş sayfası, KVKK gizlilik sayfası, güncel ekran görüntüleri** |
 
-## 8. Uygulama Ekran Görüntüleri
+## 9. Uygulama Ekran Görüntüleri
+
+Tüm ekran görüntüleri yenilenen arayüzle (zümrüt tema, Türkçe giriş) alınmıştır.
 
 ### Ana sayfa ve kimlik doğrulama
 
-![Ana sayfa](docs/ekranlar/00-anasayfa.png)
-![Giriş](docs/ekranlar/01-giris.png)
+![Ana sayfa — hero, güven şeridi, hizmetler ve SSS](docs/ekranlar/00-anasayfa.png)
+![Giriş — Türkçe yerelleştirilmiş Identity sayfası](docs/ekranlar/01-giris.png)
 ![Üye kaydı](docs/ekranlar/02-kayit.png)
 
 ### Admin paneli (yetkili)
